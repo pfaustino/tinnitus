@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Notch — match tinnitus pitch, then filter system audio</title>
+    <meta
+      name="description"
+      content="Match the pitch of your tinnitus by ear, then play Windows audio through a device with that range removed."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%23101218' width='32' height='32' rx='6'/%3E%3Cpath d='M6 16h7M19 16h7' stroke='%23e7a35a' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="topbar">
+        <div class="brand-row">
+          <svg class="mark" viewBox="0 0 64 32" aria-hidden="true">
+            <path
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.6"
+              stroke-linecap="round"
+              d="M3 16c4 0 4-8 8-8s4 16 8 16 4-10 7-10"
+            />
+            <path
+              fill="none"
+              stroke="#e07a5f"
+              stroke-width="2.6"
+              stroke-linecap="round"
+              stroke-dasharray="1.5 4"
+              d="M30 14h8"
+            />
+            <path
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.6"
+              stroke-linecap="round"
+              d="M42 16c2 0 3-8 7-8s4 16 8 16 2-8 5-8"
+            />
+          </svg>
+          <h1>Notch</h1>
+        </div>
+        <p class="lede">Match the pitch of your ringing, then play Windows audio through a device with that range removed.</p>
+        <p class="trust">Audio is processed on this PC. Nothing is uploaded.</p>
+      </header>
+
+      <p class="disclaimer" id="disclaimer">
+        Notch is a listening tool, not a medical device, hearing test, or treatment. The match is done by
+        ear. If ringing is new, suddenly louder, only in one ear, or comes with hearing loss, dizziness, or
+        pain, talk with an audiologist or physician. Stop if a sound feels uncomfortable, and keep the volume modest.
+      </p>
+
+      <nav class="tabs" aria-label="Steps">
+        <button type="button" id="tab-match" class="tab" aria-current="page">1 · Match the ring</button>
+        <button type="button" id="tab-listen" class="tab">2 · Device</button>
+      </nav>
+
+      <main>
+        <section id="panel-match" class="panel" aria-label="Match the ring">
+          <p class="readout-kicker">Matched pitch</p>
+          <div class="readout-main">
+            <span id="readout-hz" class="readout-hz">4,000 Hz</span>
+            <span id="readout-note" class="note">B7</span>
+          </div>
+          <p id="readout-range" class="range-line">Removes 2,828–5,657 Hz</p>
+          <p id="match-warning" class="warning" hidden></p>
+          <p id="route-warning" class="warning" hidden>
+            The device is running, so this test tone goes through the notch too. Stop the device to hear the raw pitch.
+          </p>
+
+          <div class="ruler" id="ruler">
+            <div class="ruler-track" id="ruler-track" aria-hidden="true">
+              <div class="ruler-window" id="ruler-window"></div>
+            </div>
+            <div class="ruler-labels" id="ruler-labels"></div>
+          </div>
+          <p class="hint">Drag the band to move the pitch. Drag either edge to change the width.</p>
+
+          <div class="controls">
+            <p class="hint">
+              Tinnitus is not a sound in the room, so this match is by ear. Move the pitch until the test
+              tone sits in the same place as your ringing. People often land an octave off — use the octave
+              buttons if a higher or lower tone feels closer.
+            </p>
+
+            <div class="probe-row">
+              <button type="button" id="probe-toggle" class="primary">Play test tone</button>
+              <label class="level">
+                <span>Tone volume</span>
+                <input id="tone-level" type="range" min="0" max="100" value="32" aria-valuetext="32 percent" />
+              </label>
+            </div>
+            <p class="hint">Headphones help. Keep the tone just loud enough to compare with the ring.</p>
+
+            <label class="field">
+              <span>Pitch</span>
+              <input id="freq" type="range" min="0" max="1000" value="760" aria-valuetext="4,000 Hz" />
+            </label>
+            <div class="nudge" role="group" aria-label="Fine tune pitch">
+              <button type="button" id="oct-down">− octave</button>
+              <button type="button" id="semi-down">− note</button>
+              <button type="button" id="nudge-down">−1%</button>
+              <button type="button" id="nudge-up">+1%</button>
+              <button type="button" id="semi-up">+ note</button>
+              <button type="button" id="oct-up">+ octave</button>
+            </div>
+
+            <label class="field">
+              <span>Width <strong id="width-label">1 octave</strong></span>
+              <input
+                id="width"
+                type="range"
+                min="0.2"
+                max="2"
+                step="0.01"
+                value="1"
+                aria-valuetext="1 octave"
+              />
+            </label>
+            <p class="hint">
+              One octave is a common starting width. Narrow it if the ring is a thin tone. Widen it, and
+              switch to Hiss, if the sound is a broad band.
+            </p>
+
+            <div class="field">
+              <span id="character-label">Test sound</span>
+              <div class="seg" role="group" aria-labelledby="character-label">
+                <button type="button" id="character-tone" data-character="tone" aria-pressed="true">Ring</button>
+                <button type="button" id="character-noise" data-character="noise" aria-pressed="false">Hiss</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <span id="ear-label">Test tone side</span>
+              <div class="seg" role="group" aria-labelledby="ear-label">
+                <button type="button" id="ear-left" data-ear="left" aria-pressed="false">Left</button>
+                <button type="button" id="ear-both" data-ear="both" aria-pressed="true">Both</button>
+                <button type="button" id="ear-right" data-ear="right" aria-pressed="false">Right</button>
+              </div>
+              <p class="hint">Side only places the test tone. The playback device filters both channels.</p>
+            </div>
+          </div>
+
+          <button type="button" id="goto-listen" class="primary wide">Use this range on the device</button>
+        </section>
+
+        <section id="panel-listen" class="panel" aria-label="Playback device" hidden>
+          <div class="listen-head">
+            <div>
+              <p class="readout-kicker">Removed range</p>
+              <p id="notch-summary" class="range-line range-line-lg">2,828–5,657 Hz</p>
+              <button type="button" id="edit-match" class="text-btn">Edit match</button>
+            </div>
+            <div class="notch-control">
+              <button type="button" id="notch-toggle" class="switch" aria-pressed="true">
+                <span class="switch-ui" aria-hidden="true"><span class="switch-knob"></span></span>
+                <span id="notch-toggle-label">Notch on</span>
+              </button>
+              <p id="notch-timer" class="notch-timer" hidden>15:00</p>
+            </div>
+          </div>
+          <p class="hint">Turn the notch off to hear the full mix. It turns itself off after 15 minutes. Moving the match updates the device while it is running.</p>
+
+          <p class="device-status">
+            <span class="dot" id="device-dot"></span>
+            <span id="device-text">Checking the playback device…</span>
+          </p>
+
+          <label class="field">
+            <span>Play filtered audio through</span>
+            <select id="output-device"></select>
+          </label>
+          <p class="hint">
+            Other apps play into the virtual cable. This is the speakers or headphones you actually hear.
+          </p>
+
+          <div class="drop-actions">
+            <button type="button" id="device-toggle" class="primary" disabled>Start device</button>
+            <button type="button" id="install-cable" class="ghost" hidden>Install playback device</button>
+          </div>
+
+          <label class="level">
+            <span>Output level</span>
+            <input id="output-level" type="range" min="0" max="100" value="100" aria-valuetext="100 percent" />
+          </label>
+
+          <div class="spectrum-wrap">
+            <canvas id="spectrum" width="800" height="160" aria-hidden="true"></canvas>
+            <div class="spectrum-labels" id="spectrum-labels"></div>
+            <p class="hint">The shaded band is removed while the notch is on.</p>
+          </div>
+        </section>
+      </main>
+
+      <p id="status" class="status" role="status"></p>
+      <p class="hint foot">Left and right arrows move the ringing pitch by one note. Space plays the test tone while matching, and starts or stops the device on the device page.</p>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
